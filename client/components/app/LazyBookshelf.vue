@@ -141,6 +141,12 @@ export default {
     authorSortDesc() {
       return !!this.$store.getters['user/getUserSetting']('authorSortDesc')
     },
+    collectionsSortBy() {
+      return this.$store.getters['user/getUserSetting']('collectionsSortBy') || 'name'
+    },
+    collectionsSortDesc() {
+      return !!this.$store.getters['user/getUserSetting']('collectionsSortDesc')
+    },
     orderBy() {
       return this.$store.getters['user/getUserSetting']('orderBy')
     },
@@ -338,7 +344,11 @@ export default {
 
       let entityPath = this.entityName === 'series-books' ? 'items' : this.entityName
       const sfQueryString = this.currentSFQueryString ? this.currentSFQueryString + '&' : ''
-      const fullQueryString = `?${sfQueryString}limit=${this.booksPerFetch}&page=${page}&minified=1&include=rssfeed,numEpisodesIncomplete,share`
+      let fullQueryString = `?${sfQueryString}limit=${this.booksPerFetch}&page=${page}&minified=1&include=rssfeed,numEpisodesIncomplete,share`
+      if (this.entityName === 'collections') {
+        // Collection cards only need the first 2 books (minified) for the cover
+        fullQueryString = `?${sfQueryString}limit=${this.booksPerFetch}&page=${page}&minified=1&books=minified&bookLimit=2&include=rssfeed`
+      }
 
       const payload = await this.$axios.$get(`/api/libraries/${this.currentLibraryId}/${entityPath}${fullQueryString}`).catch((error) => {
         console.error('failed to fetch items', error)
@@ -361,7 +371,7 @@ export default {
 
         for (let i = 0; i < payload.results.length; i++) {
           const index = i + startIndex
-          this.entities[index] = payload.results[i]
+          this.entities[index] = this.entityName === 'collections' ? this.toLightCollection(payload.results[i]) : payload.results[i]
           if (this.entityComponentRefs[index]) {
             this.entityComponentRefs[index].setEntity(this.entities[index])
           }
@@ -456,7 +466,7 @@ export default {
       this.mountEntities(0, lastBookIndex)
     },
     buildSearchParams() {
-      if (this.page === 'search' || this.page === 'collections') {
+      if (this.page === 'search') {
         return ''
       }
 
@@ -465,6 +475,9 @@ export default {
         searchParams.set('sort', this.seriesSortBy)
         searchParams.set('desc', this.seriesSortDesc ? 1 : 0)
         searchParams.set('filter', this.seriesFilterBy)
+      } else if (this.page === 'collections') {
+        searchParams.set('sort', this.collectionsSortBy)
+        searchParams.set('desc', this.collectionsSortDesc ? 1 : 0)
       } else if (this.page === 'series-books') {
         searchParams.set('filter', `series.${this.$encode(this.seriesId)}`)
         if (this.collapseBookSeries) {
@@ -607,14 +620,57 @@ export default {
       console.log(`[LazyBookshelf] collectionAdded ${collection.id}`, collection)
       this.resetEntities()
     },
+    /**
+     * Collection cards only need the first 2 books for the cover.
+     * Accepts both the light list shape (books=minified&bookLimit=2) and the expanded shape (socket payloads),
+     * and freezes the result so Vue 2 does not deep-observe it.
+     *
+     * @param {Object} collection
+     * @param {Object} [existing] current entity, used to keep its rssFeed when the payload has none
+     * @returns {Object}
+     */
+    toLightCollection(collection, existing = null) {
+      const books = collection.books || []
+      const lightCollection = {
+        ...collection,
+        books: books.slice(0, 2),
+        numBooks: collection.numBooks ?? books.length
+      }
+      if (lightCollection.rssFeed === undefined && existing?.rssFeed) {
+        lightCollection.rssFeed = existing.rssFeed
+      }
+      return Object.freeze(lightCollection)
+    },
+    /**
+     * Check if an update changes the position of a collection in the current sort order
+     *
+     * @param {Object} oldCollection
+     * @param {Object} newCollection
+     * @returns {boolean}
+     */
+    collectionSortValueChanged(oldCollection, newCollection) {
+      if (this.collectionsSortBy === 'name') return oldCollection.name !== newCollection.name
+      if (this.collectionsSortBy === 'lastUpdate') return oldCollection.lastUpdate !== newCollection.lastUpdate
+      if (this.collectionsSortBy === 'numBooks') return oldCollection.numBooks !== newCollection.numBooks
+      // Light entities only have 2 books so the old total duration is unknown, always re-sort
+      if (this.collectionsSortBy === 'totalDuration') return true
+      return false
+    },
     collectionUpdated(collection) {
       if (this.entityName !== 'collections') return
       console.log(`[LazyBookshelf] collectionUpdated ${collection.id}`, collection)
       var indexOf = this.entities.findIndex((ent) => ent && ent.id === collection.id)
       if (indexOf >= 0) {
-        this.entities[indexOf] = collection
+        const existing = this.entities[indexOf]
+        const lightCollection = this.toLightCollection(collection, existing)
+        if (this.collectionSortValueChanged(existing, lightCollection)) {
+          console.log('Collection sort value changed. Re-sorting...')
+          this.resetEntities(this.currScrollTop)
+          return
+        }
+        this.entities[indexOf] = lightCollection
         if (this.entityComponentRefs[indexOf]) {
-          this.entityComponentRefs[indexOf].setEntity(collection)
+          this.entityComponentRefs[indexOf].setEntity(lightCollection)
         }
       }
     },

@@ -17,6 +17,8 @@ export const state = () => ({
     seriesFilterBy: 'all',
     authorSortBy: 'name',
     authorSortDesc: false,
+    collectionsSortBy: 'name',
+    collectionsSortDesc: false,
     jumpForwardAmount: 10,
     jumpBackwardAmount: 10
   }

@@ -87,6 +87,8 @@ export default {
       return this.mediaMetadata.authors || []
     },
     author() {
+      // Minified library items only have authorName
+      if (!this.mediaMetadata.authors) return this.mediaMetadata.authorName || ''
       return this.authors.map((au) => au.name).join(', ')
     },
     authorCleaned() {

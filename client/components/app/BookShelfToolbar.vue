@@ -71,6 +71,9 @@
         <!-- series sort select -->
         <controls-sort-select v-if="isSeriesPage && !isBatchSelecting" v-model="settings.seriesSortBy" :descending.sync="settings.seriesSortDesc" :items="seriesSortItems" class="w-36 sm:w-44 md:w-48 h-7.5 ml-1 sm:ml-4" @change="updateSeriesSort" />
 
+        <!-- collections sort select -->
+        <controls-sort-select v-if="isCollectionsPage && !isBatchSelecting" v-model="settings.collectionsSortBy" :descending.sync="settings.collectionsSortDesc" :items="collectionsSortItems" class="w-36 sm:w-44 md:w-48 h-7.5 ml-1 sm:ml-4" @change="updateCollectionsSort" />
+
         <!-- issues page remove all button -->
         <ui-btn v-if="isIssuesFilter && userCanDelete && !isBatchSelecting" :loading="processingIssues" color="bg-error" small class="ml-4" @click="removeAllIssues">{{ $strings.ButtonRemoveAll }} {{ $formatNumber(numShowing) }} {{ entityName }}</ui-btn>
 
@@ -182,6 +185,30 @@ export default {
         {
           text: this.$strings.LabelRandomly,
           value: 'random'
+        }
+      ]
+    },
+    collectionsSortItems() {
+      return [
+        {
+          text: this.$strings.LabelName,
+          value: 'name'
+        },
+        {
+          text: this.$strings.LabelNumberOfBooks,
+          value: 'numBooks'
+        },
+        {
+          text: this.$strings.LabelAddedAt,
+          value: 'addedAt'
+        },
+        {
+          text: this.$strings.LabelUpdatedAt,
+          value: 'lastUpdate'
+        },
+        {
+          text: this.$strings.LabelTotalDuration,
+          value: 'totalDuration'
         }
       ]
     },
@@ -576,6 +603,9 @@ export default {
       this.saveSettings()
     },
     updateSeriesFilter() {
+      this.saveSettings()
+    },
+    updateCollectionsSort() {
       this.saveSettings()
     },
     updateCollapseSeries() {

@@ -21,6 +21,7 @@ export default {
       type: Object,
       default: () => {}
     },
+    isBookIncluded: Boolean,
     bookCoverAspectRatio: Number
   },
   data() {
@@ -29,9 +30,6 @@ export default {
     }
   },
   computed: {
-    isBookIncluded() {
-      return !!this.collection.isBookIncluded
-    },
     books() {
       return this.collection.books || []
     }
