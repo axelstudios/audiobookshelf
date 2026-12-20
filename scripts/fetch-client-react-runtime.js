@@ -2,7 +2,7 @@
  * Download the pinned audiobookshelf-client-react runtime archive and extract it.
  *
  * The tag comes from package.json "clientReactRelease" unless CLIENT_REACT_RELEASE is set.
- * CLIENT_REACT_REPOSITORY overrides the GitHub repo (default audiobookshelf/audiobookshelf-client-react).
+ * CLIENT_REACT_REPOSITORY overrides the GitHub repo (default axelstudios/audiobookshelf-client-react, my fork).
  *
  * Usage: node scripts/fetch-client-react-runtime.js --out <dest-dir>
  */
@@ -14,7 +14,7 @@ const { pipeline } = require('stream/promises')
 const { spawnSync } = require('child_process')
 
 const ARCHIVE_NAME = 'audiobookshelf-client-runtime.tar.gz'
-const DEFAULT_REPOSITORY = 'audiobookshelf/audiobookshelf-client-react'
+const DEFAULT_REPOSITORY = 'axelstudios/audiobookshelf-client-react'
 const REPOSITORY_PATTERN = /^[\w.-]+\/[\w.-]+$/
 
 function fail(message) {
